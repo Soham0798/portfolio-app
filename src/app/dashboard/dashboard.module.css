@@ -531,81 +531,240 @@
   color: var(--text-muted);
 }
 
-/* ---------- Insights (ledger notices) ---------- */
-.insightRow {
-  display: grid;
-  grid-template-columns: 30px 1fr auto;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 4px;
-  border-bottom: 1px solid var(--border-subtle);
+/* ---------- Insights (Today's Suggestions) ---------- */
+.suggestionsCard {
+  --sugg-muted: #94a3b8;
+  --sugg-divider: rgba(255, 255, 255, 0.08);
+  --sugg-track: rgba(255, 255, 255, 0.08);
+  --sugg-tab-active: #1e293b;
+  --sugg-tab-shadow: 0 3px 8px rgba(0, 0, 0, 0.35), 0 1px 1px rgba(0, 0, 0, 0.2);
+  --sugg-ink-opportunity: #60a5fa;
+  --sugg-ink-urgent: #f87171;
+  --sugg-ink-rebalance: #4ade80;
+  --sugg-tone-gain: #34d399;
+  --sugg-tone-loss: #f87171;
+  --sugg-btn-soft-bg: rgba(59, 130, 246, 0.18);
+  --sugg-btn-soft-ink: #93c5fd;
+
+  background: var(--bg-card);
+  border-radius: 28px;
+  padding: 28px 32px 10px;
+  box-shadow: var(--shadow-card);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-.insightRow:last-child {
-  border-bottom: none;
+:global(:root[data-theme='light']) .suggestionsCard {
+  --sugg-muted: #6C6C70;
+  --sugg-divider: #E5E5EA;
+  --sugg-track: rgba(118, 118, 128, 0.12);
+  --sugg-tab-active: #FFFFFF;
+  --sugg-tab-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.06);
+  --sugg-ink-opportunity: #0062CC;
+  --sugg-ink-urgent: #C4271C;
+  --sugg-ink-rebalance: #1E7A39;
+  --sugg-tone-gain: #0B7D59;
+  --sugg-tone-loss: #B3261E;
+  --sugg-btn-soft-bg: rgba(0, 122, 255, 0.12);
+  --sugg-btn-soft-ink: #0062CC;
 }
 
-.insightTag {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  align-self: flex-start;
-  margin-top: 6px;
+.suggestionsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
 }
 
-.tagOpportunity {
-  background: var(--accent-primary);
-  box-shadow: 0 0 10px rgba(96, 165, 250, 0.14);
-}
-
-.tagUrgent {
-  background: var(--color-loss);
-  box-shadow: 0 0 10px rgba(248, 113, 113, 0.14);
-}
-
-.tagRebalance {
-  background: var(--color-gain);
-  box-shadow: 0 0 10px rgba(52, 211, 153, 0.14);
-}
-
-.insightKicker {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 9px;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-bottom: 4px;
-}
-
-.insightText {
-  font-size: 14.5px;
-  line-height: 1.5;
+.suggestionsTitle {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: -0.7px;
   color: var(--text-primary);
 }
 
-.insightText b {
-  color: var(--accent-primary);
-  font-weight: 600;
+.suggestionsSub {
+  font-size: 15px;
+  letter-spacing: -0.2px;
+  color: var(--sugg-muted);
 }
 
-.insightCta {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 11px;
-  letter-spacing: .04em;
-  color: var(--bg-primary);
-  background: var(--text-primary);
-  padding: 8px 14px;
-  border-radius: 7px;
+.suggestionsTablist {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: 16px;
+  padding: 2px;
+  border-radius: 11px;
+  background: var(--sugg-track);
+}
+
+.suggestionsTab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  padding: 0 16px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  color: var(--text-primary);
+  cursor: pointer;
+  font-family: inherit;
+  transition: opacity 0.15s ease;
+}
+
+.suggestionsTabPill {
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  background: var(--sugg-tab-active);
+  box-shadow: var(--sugg-tab-shadow);
+  z-index: 0;
+}
+
+.suggestionsTabLabel,
+.suggestionsTabCount {
+  position: relative;
+  z-index: 1;
+}
+
+.suggestionsTabCount {
+  font-weight: 400;
+  color: var(--sugg-muted);
+}
+
+.suggestionsList {
+  display: flex;
+  flex-direction: column;
+  margin-top: 4px;
+}
+
+.suggestionsEmpty {
+  padding: 24px 0;
+  font-size: 15px;
+  color: var(--sugg-muted);
+}
+
+.suggestionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px 0;
+}
+
+.suggestionIcon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.suggestionBody {
+  flex: 999 1 280px;
+  min-width: 0;
+}
+
+.suggestionKind {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+.kindOpportunity { color: var(--sugg-ink-opportunity); }
+.kindUrgent { color: var(--sugg-ink-urgent); }
+.kindRebalance { color: var(--sugg-ink-rebalance); }
+
+.suggestionName {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  color: var(--text-primary);
+  margin-top: 1px;
+}
+
+.suggestionDesc {
+  font-size: 15px;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+  color: var(--sugg-muted);
+  margin-top: 2px;
+}
+
+.suggestionMetricCol {
+  flex: none;
+  width: 150px;
+  text-align: right;
+}
+
+.suggestionMetricFig {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.toneGain { color: var(--sugg-tone-gain); }
+.toneLoss { color: var(--sugg-tone-loss); }
+.toneNeutral { color: var(--text-primary); }
+
+.suggestionMetricNote {
+  font-size: 13px;
+  letter-spacing: -0.1px;
+  color: var(--sugg-muted);
+  margin-top: 2px;
+}
+
+.suggestionActionBtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  border: none;
-  transition: transform .15s ease, background .15s ease;
-  text-decoration: none;
+  background: var(--sugg-btn-soft-bg);
+  color: var(--sugg-btn-soft-ink);
+  transition: transform 0.14s ease, filter 0.14s ease;
 }
 
-.insightCta:hover {
-  background: var(--accent-primary);
-  transform: translateY(-1px);
+.suggestionActionBtnUrgent {
+  background: #0062CC;
+  color: #FFFFFF;
+}
+
+.suggestionActionBtn:hover {
+  filter: brightness(0.95);
+}
+
+.suggestionActionBtn:active {
+  transform: scale(0.96);
+}
+
+.suggestionDivider {
+  height: 1px;
+  background: var(--sugg-divider);
+  margin-left: 50px;
 }
 
 /* ---------- Two column: allocation + liabilities ---------- */
@@ -1008,8 +1167,10 @@
     border-right: none;
     border-bottom: 1px solid var(--border-subtle);
   }
-  .insightRow {
-    grid-template-columns: 1fr;
+  .suggestionMetricCol {
+    width: auto;
+    text-align: left;
+    margin-left: 50px;
   }
 }
 
@@ -1158,24 +1319,39 @@
   }
 
   /* ---- Insights ---- */
-  .insightRow {
-    grid-template-columns: 1fr;
-    gap: 10px;
-    padding: 14px 4px;
+  .suggestionsCard {
+    padding: 22px 16px 10px;
+    border-radius: 22px;
   }
 
-  .insightTag {
-    display: none;
+  .suggestionsTitle {
+    font-size: 22px;
+    line-height: 28px;
   }
 
-  .insightText {
+  .suggestionsTab {
+    padding: 0 12px;
+    min-height: 36px;
     font-size: 13px;
   }
 
-  .insightCta {
-    justify-self: start;
-    font-size: 10px;
-    padding: 7px 12px;
+  .suggestionBody {
+    flex: 1 1 calc(100% - 50px);
+  }
+
+  .suggestionMetricCol {
+    margin-left: 50px;
+  }
+
+  .suggestionActionBtn {
+    min-height: 40px;
+    padding: 0 15px;
+    font-size: 14px;
+    margin-left: auto;
+  }
+
+  .suggestionDivider {
+    margin-left: 0;
   }
 
   /* ---- Breakdown rows (health score) ---- */

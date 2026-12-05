@@ -31,6 +31,11 @@ export interface PortfolioData {
 export interface Insight {
     id: string;
     type: 'Urgent' | 'Opportunity' | 'Rebalance';
+    title?: string;
+    detail?: string;
+    metric?: string;
+    metricNote?: string;
+    metricTone?: 'gain' | 'loss' | 'neutral';
     message: string;
     actionLabel: string;
     actionHref: string;
@@ -160,6 +165,11 @@ export function generateInsights(data: PortfolioData, holdings?: Array<{name: st
             insights.push({
                 id: 'top-gainer',
                 type: 'Opportunity',
+                title: topGainer.name,
+                detail: `gained ₹${fmt(topGainer.dayGain)} (+${pct.toFixed(1)}%) today — your best performer.`,
+                metric: `+₹${fmt(topGainer.dayGain)}`,
+                metricNote: `today · +${pct.toFixed(1)}%`,
+                metricTone: 'gain',
                 message: `${topGainer.name} gained ₹${fmt(topGainer.dayGain)} (+${pct.toFixed(1)}%) today — your best performer.`,
                 actionLabel: 'View holdings',
                 actionHref: '/dashboard/holdings'
@@ -174,6 +184,11 @@ export function generateInsights(data: PortfolioData, holdings?: Array<{name: st
             insights.push({
                 id: 'top-loser',
                 type: 'Urgent',
+                title: topLoser.name,
+                detail: `dropped ₹${fmt(topLoser.dayGain)} (${pct.toFixed(1)}%) today — your biggest drag.`,
+                metric: `−₹${fmt(topLoser.dayGain)}`,
+                metricNote: `today · −${Math.abs(pct).toFixed(1)}%`,
+                metricTone: 'loss',
                 message: `${topLoser.name} dropped ₹${fmt(topLoser.dayGain)} (${pct.toFixed(1)}%) today — your biggest drag.`,
                 actionLabel: 'Review position',
                 actionHref: '/dashboard/holdings'
@@ -189,6 +204,11 @@ export function generateInsights(data: PortfolioData, holdings?: Array<{name: st
                 insights.push({
                     id: `concentration-${biggest.tickerSymbol}`,
                     type: 'Rebalance',
+                    title: biggest.name,
+                    detail: `is ${Math.round(pct)}% of your portfolio (₹${fmt(biggest.currentValue)}). Consider trimming to reduce single-stock risk.`,
+                    metric: `${Math.round(pct)}%`,
+                    metricNote: 'of portfolio',
+                    metricTone: 'neutral',
                     message: `${biggest.name} is ${Math.round(pct)}% of your portfolio (₹${fmt(biggest.currentValue)}). Consider trimming to reduce single-stock risk.`,
                     actionLabel: 'View allocation',
                     actionHref: '/dashboard/holdings'
@@ -206,6 +226,11 @@ export function generateInsights(data: PortfolioData, holdings?: Array<{name: st
             insights.push({
                 id: `underperformer-${worstPerformer.tickerSymbol}`,
                 type: 'Rebalance',
+                title: worstPerformer.name,
+                detail: `is down ${worstPerformer.pnlPct.toFixed(1)}% since purchase (Avg: ₹${fmt(worstPerformer.avgBuyPrice)}, CMP: ₹${fmt(worstPerformer.currentPrice)}). Review if the thesis still holds.`,
+                metric: `−${Math.abs(worstPerformer.pnlPct).toFixed(1)}%`,
+                metricNote: 'since purchase',
+                metricTone: 'loss',
                 message: `${worstPerformer.name} is down ${worstPerformer.pnlPct.toFixed(1)}% since purchase (Avg: ₹${fmt(worstPerformer.avgBuyPrice)}, CMP: ₹${fmt(worstPerformer.currentPrice)}). Review if the thesis still holds.`,
                 actionLabel: 'Review holding',
                 actionHref: '/dashboard/holdings'
@@ -218,6 +243,11 @@ export function generateInsights(data: PortfolioData, holdings?: Array<{name: st
             insights.push({
                 id: `star-performer-${bestPerformer.tickerSymbol}`,
                 type: 'Opportunity',
+                title: bestPerformer.name,
+                detail: `is up +${bestPerformer.pnlPct.toFixed(1)}% (₹${fmt(bestPerformer.totalGain)} profit). Consider booking partial profits if it's a large position.`,
+                metric: `+₹${fmt(bestPerformer.totalGain)}`,
+                metricNote: `profit · +${bestPerformer.pnlPct.toFixed(1)}%`,
+                metricTone: 'gain',
                 message: `${bestPerformer.name} is up +${bestPerformer.pnlPct.toFixed(1)}% (₹${fmt(bestPerformer.totalGain)} profit). Consider booking partial profits if it's a large position.`,
                 actionLabel: 'View position',
                 actionHref: '/dashboard/holdings'
@@ -235,6 +265,11 @@ export function generateInsights(data: PortfolioData, holdings?: Array<{name: st
                 insights.push({
                     id: `goal-${g.name}`,
                     type: shortfall > g.target * 0.5 ? 'Urgent' : 'Opportunity',
+                    title: g.name,
+                    detail: `is ₹${fmt(shortfall)} short — you need ₹${fmt(monthlyNeeded)}/mo to hit ₹${fmt(g.target)} by ${targetYear}.`,
+                    metric: `−₹${fmt(shortfall)}`,
+                    metricNote: 'short of goal',
+                    metricTone: shortfall > g.target * 0.5 ? 'loss' : 'neutral',
                     message: `${g.name} is ₹${fmt(shortfall)} short — you need ₹${fmt(monthlyNeeded)}/mo to hit ₹${fmt(g.target)} by ${targetYear}.`,
                     actionLabel: 'View goals',
                     actionHref: '/dashboard/planning'
@@ -254,6 +289,11 @@ export function generateInsights(data: PortfolioData, holdings?: Array<{name: st
             insights.push({
                 id: 'prepay',
                 type: 'Opportunity',
+                title: highInterestLiabilities[0].name,
+                detail: `excess cash of ₹${fmt(excessLiquidity)}. Prepaying (${highInterestLiabilities[0].interestRate}% p.a.) could save ₹${fmt(savingsPerYear)} in interest this year.`,
+                metric: `₹${fmt(savingsPerYear)}`,
+                metricNote: 'interest saved/yr',
+                metricTone: 'gain',
                 message: `You have ₹${fmt(excessLiquidity)} excess cash. Prepaying ${highInterestLiabilities[0].name} (${highInterestLiabilities[0].interestRate}% p.a.) could save ₹${fmt(savingsPerYear)} in interest this year.`,
                 actionLabel: 'Calculate savings',
                 actionHref: '/dashboard/liabilities'
@@ -269,6 +309,11 @@ export function generateInsights(data: PortfolioData, holdings?: Array<{name: st
             insights.push({
                 id: 'emergency-fund',
                 type: 'Urgent',
+                title: 'Emergency fund',
+                detail: `covers only ${monthsOfLiquidity.toFixed(1)} months. You need ₹${fmt(needed)} more to reach a safe 6-month cushion.`,
+                metric: `${monthsOfLiquidity.toFixed(1)} mo`,
+                metricNote: 'vs 6 mo target',
+                metricTone: 'loss',
                 message: `Emergency fund covers only ${monthsOfLiquidity.toFixed(1)} months. You need ₹${fmt(needed)} more to reach a safe 6-month cushion.`,
                 actionLabel: 'Add liquid assets',
                 actionHref: '/dashboard/manualassets'
@@ -279,10 +324,16 @@ export function generateInsights(data: PortfolioData, holdings?: Array<{name: st
     // Debt Burden
     const totalLiabilities = data.liabilities.reduce((sum, l) => sum + l.outstanding, 0);
     if (totalAssets > 0 && totalLiabilities / totalAssets > 0.5) {
+        const debtPct = Math.round((totalLiabilities / totalAssets) * 100);
         insights.push({
             id: 'debt-burden',
             type: 'Urgent',
-            message: `Debt is ${Math.round((totalLiabilities / totalAssets) * 100)}% of assets (₹${fmt(totalLiabilities)} vs ₹${fmt(totalAssets)}). Focus on paying down high-interest liabilities first.`,
+            title: 'Debt',
+            detail: `is ${debtPct}% of assets (₹${fmt(totalLiabilities)} vs ₹${fmt(totalAssets)}). Focus on paying down high-interest liabilities first.`,
+            metric: `${debtPct}%`,
+            metricNote: 'of total assets',
+            metricTone: 'loss',
+            message: `Debt is ${debtPct}% of assets (₹${fmt(totalLiabilities)} vs ₹${fmt(totalAssets)}). Focus on paying down high-interest liabilities first.`,
             actionLabel: 'View liabilities',
             actionHref: '/dashboard/liabilities'
         });
@@ -301,6 +352,11 @@ export function generateInsights(data: PortfolioData, holdings?: Array<{name: st
         insights.push({
             id: 'age-risk',
             type: 'Opportunity',
+            title: 'Equity allocation',
+            detail: `is ${Math.round(actualEquityPct)}% at age ${data.userProfile.age} vs recommended ${expectedEquityPct}%. You may miss long-term growth.`,
+            metric: `${Math.round(actualEquityPct)}%`,
+            metricNote: `target ${expectedEquityPct}%`,
+            metricTone: 'neutral',
             message: `At age ${data.userProfile.age}, equity is ${Math.round(actualEquityPct)}% vs recommended ${expectedEquityPct}%. You may miss long-term growth.`,
             actionLabel: 'Fix asset mix',
             actionHref: '/dashboard/holdings'
@@ -309,6 +365,11 @@ export function generateInsights(data: PortfolioData, holdings?: Array<{name: st
         insights.push({
             id: 'age-risk-high',
             type: 'Rebalance',
+            title: 'Equity allocation',
+            detail: `is ${Math.round(actualEquityPct)}% at age ${data.userProfile.age} vs recommended ${expectedEquityPct}%. Consider diversifying into debt/gold.`,
+            metric: `${Math.round(actualEquityPct)}%`,
+            metricNote: `target ${expectedEquityPct}%`,
+            metricTone: 'neutral',
             message: `At age ${data.userProfile.age}, equity is ${Math.round(actualEquityPct)}% vs recommended ${expectedEquityPct}%. Consider diversifying into debt/gold.`,
             actionLabel: 'Review exposure',
             actionHref: '/dashboard/holdings'
@@ -323,6 +384,11 @@ export function generateInsights(data: PortfolioData, holdings?: Array<{name: st
             insights.push({
                 id: 'insurance-gap',
                 type: 'Urgent',
+                title: 'Life cover',
+                detail: `has a gap of ${fmtL(gap)}. Rule of thumb: 10x annual income = ${fmtL(recommendedCover)}.`,
+                metric: `−${fmtL(gap)}`,
+                metricNote: `target ${fmtL(recommendedCover)}`,
+                metricTone: 'loss',
                 message: `Life cover gap of ₹${fmtL(gap)}. Rule of thumb: 10x annual income = ${fmtL(recommendedCover)}.`,
                 actionLabel: 'Update insurance',
                 actionHref: '/dashboard/settings'
@@ -335,6 +401,11 @@ export function generateInsights(data: PortfolioData, holdings?: Array<{name: st
         insights.push({
             id: 'setup-profile',
             type: 'Urgent',
+            title: 'Financial profile',
+            detail: 'is incomplete. Add your DOB and income to unlock personalized insights.',
+            metric: 'Incomplete',
+            metricNote: 'DOB and income missing',
+            metricTone: 'neutral',
             message: `Financial profile is incomplete. Add your DOB and income to unlock personalized insights.`,
             actionLabel: 'Complete profile',
             actionHref: '/dashboard/planning'
@@ -352,6 +423,11 @@ export function generateInsights(data: PortfolioData, holdings?: Array<{name: st
         insights.push({
             id: 'suggest-gold',
             type: 'Opportunity',
+            title: 'Gold exposure',
+            detail: `is 0%. Allocating 5–10% (~₹${fmt(totalAssets * 0.07)}) to SGBs can hedge inflation and market drops.`,
+            metric: '0%',
+            metricNote: '5–10% suggested',
+            metricTone: 'neutral',
             message: `Zero gold exposure. Allocating 5-10% (~₹${fmt(totalAssets * 0.07)}) to SGBs can hedge inflation and market drops.`,
             actionLabel: 'Explore SGBs',
             actionHref: '/dashboard/manualassets'
@@ -362,6 +438,11 @@ export function generateInsights(data: PortfolioData, holdings?: Array<{name: st
         insights.push({
             id: 'suggest-fixed-income',
             type: 'Opportunity',
+            title: 'Fixed income',
+            detail: 'has zero allocation. Adding PPF/FDs can stabilize returns during equity corrections.',
+            metric: '0%',
+            metricNote: 'stability buffer',
+            metricTone: 'neutral',
             message: `No fixed-income assets. Adding PPF/FDs can stabilize returns during equity corrections.`,
             actionLabel: 'Add Fixed Income',
             actionHref: '/dashboard/manualassets'
@@ -373,6 +454,11 @@ export function generateInsights(data: PortfolioData, holdings?: Array<{name: st
         insights.push({
             id: 'stay-course',
             type: 'Opportunity',
+            title: 'Portfolio',
+            detail: 'is well-balanced. Keep investing consistently to reach your goals.',
+            metric: 'Balanced',
+            metricNote: 'on track',
+            metricTone: 'gain',
             message: `Portfolio is well-balanced. Keep investing consistently to reach your goals.`,
             actionLabel: 'View performance',
             actionHref: '/dashboard/history'

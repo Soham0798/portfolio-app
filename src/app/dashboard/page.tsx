@@ -42,10 +42,43 @@ interface Goal {
 interface Insight {
     id: string;
     type: 'Urgent' | 'Opportunity' | 'Rebalance';
+    title?: string;
+    detail?: string;
+    metric?: string;
+    metricNote?: string;
+    metricTone?: 'gain' | 'loss' | 'neutral';
     message: string;
     actionLabel: string;
     actionHref: string;
 }
+
+const SUGGESTION_META: Record<Insight['type'], { fill: string; icon: string; kindClass: string; rank: number }> = {
+    Urgent: {
+        fill: '#FF3B30',
+        icon: 'M12 3L2 20h20L12 3zM12 10v4M12 17.5v.01',
+        kindClass: styles.kindUrgent,
+        rank: 0,
+    },
+    Rebalance: {
+        fill: '#34C759',
+        icon: 'M4 8h14l-3-3M20 16H6l3 3',
+        kindClass: styles.kindRebalance,
+        rank: 1,
+    },
+    Opportunity: {
+        fill: '#007AFF',
+        icon: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+        kindClass: styles.kindOpportunity,
+        rank: 2,
+    },
+};
+
+const SUGGESTION_TABS: Array<{ key: 'ALL' | Insight['type']; label: string }> = [
+    { key: 'ALL', label: 'All' },
+    { key: 'Urgent', label: 'Urgent' },
+    { key: 'Opportunity', label: 'Opportunity' },
+    { key: 'Rebalance', label: 'Rebalance' },
+];
 
 interface HealthScore {
     total: number;
@@ -76,6 +109,7 @@ export default function DashboardPage() {
     const [loading, setLoading] = useState(true);
     const [isLiveRefreshing, setIsLiveRefreshing] = useState(false);
     const [trendRange, setTrendRange] = useState<'7D' | '1M' | '3M' | '1Y' | 'ALL'>('ALL');
+    const [suggestionFilter, setSuggestionFilter] = useState<'ALL' | Insight['type']>('ALL');
 
     const [showBreakdown, setShowBreakdown] = useState(false);
     const [showAgePrompt, setShowAgePrompt] = useState(false);
@@ -546,28 +580,130 @@ export default function DashboardPage() {
                 </div>
 
                 {/* ACTIONABLE INSIGHTS */}
-                <div className={styles.section}>
-                    <div className={styles.sectionHead}>
-                        <div className={styles.sectionTitle}>Today's suggestions</div>
-                        <div className={styles.sectionSub}>{insights.filter(i => i.id !== 'stay-course').length} need attention</div>
+                <div className={styles.suggestionsCard}>
+                    <div className={styles.suggestionsHead}>
+                        <div className={styles.suggestionsTitle}>Today&apos;s Suggestions</div>
+                        <div className={styles.suggestionsSub}>
+                            {insights.filter(i => i.id !== 'stay-course').length} need attention
+                        </div>
                     </div>
 
-                    {insights.map((insight, idx) => {
-                        let tagClass = styles.tagOpportunity;
-                        if (insight.type === 'Urgent') tagClass = styles.tagUrgent;
-                        if (insight.type === 'Rebalance') tagClass = styles.tagRebalance;
+                    <div role="tablist" aria-label="Filter suggestions" className={styles.suggestionsTablist}>
+                        {SUGGESTION_TABS.map((tab) => {
+                            const active = suggestionFilter === tab.key;
+                            const count = tab.key === 'ALL'
+                                ? insights.length
+                                : insights.filter(i => i.type === tab.key).length;
+                            return (
+                                <motion.button
+                                    key={tab.key}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={active}
+                                    onClick={() => setSuggestionFilter(tab.key)}
+                                    whileTap={{ scale: 0.96 }}
+                                    className={styles.suggestionsTab}
+                                >
+                                    {active && (
+                                        <motion.span
+                                            layoutId="suggestionTabPill"
+                                            className={styles.suggestionsTabPill}
+                                            transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                                        />
+                                    )}
+                                    <span className={styles.suggestionsTabLabel}>{tab.label}</span>
+                                    <span className={styles.suggestionsTabCount}>{count}</span>
+                                </motion.button>
+                            );
+                        })}
+                    </div>
 
-                        return (
-                            <div className={styles.insightRow} key={idx}>
-                                <div className={`${styles.insightTag} ${tagClass}`}></div>
-                                <div>
-                                    <div className={styles.insightKicker}>{insight.type}</div>
-                                    <div className={styles.insightText}>{insight.message}</div>
-                                </div>
-                                <a href={insight.actionHref} className={styles.insightCta}>{insight.actionLabel}</a>
-                            </div>
-                        );
-                    })}
+                    <div className={styles.suggestionsList}>
+                        {(() => {
+                            const visibleInsights = [...insights]
+                                .filter(i => suggestionFilter === 'ALL' || i.type === suggestionFilter)
+                                .sort((a, b) => SUGGESTION_META[a.type].rank - SUGGESTION_META[b.type].rank);
+
+                            if (visibleInsights.length === 0) {
+                                return (
+                                    <div className={styles.suggestionsEmpty}>
+                                        No {suggestionFilter.toLowerCase()} suggestions right now.
+                                    </div>
+                                );
+                            }
+
+                            return visibleInsights.map((insight, idx) => {
+                                const meta = SUGGESTION_META[insight.type];
+                                const toneClass = insight.metricTone === 'gain'
+                                    ? styles.toneGain
+                                    : insight.metricTone === 'loss'
+                                        ? styles.toneLoss
+                                        : styles.toneNeutral;
+                                const isUrgent = insight.type === 'Urgent';
+
+                                return (
+                                    <div key={insight.id || idx}>
+                                        <div className={styles.suggestionRow}>
+                                            <div
+                                                aria-hidden="true"
+                                                className={styles.suggestionIcon}
+                                                style={{ background: meta.fill }}
+                                            >
+                                                <svg
+                                                    width="20"
+                                                    height="20"
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="#FFFFFF"
+                                                    strokeWidth={2.2}
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                >
+                                                    <path d={meta.icon} />
+                                                </svg>
+                                            </div>
+                                            <div className={styles.suggestionBody}>
+                                                <div className={`${styles.suggestionKind} ${meta.kindClass}`}>
+                                                    {insight.type}
+                                                </div>
+                                                {insight.title ? (
+                                                    <>
+                                                        <div className={styles.suggestionName}>{insight.title}</div>
+                                                        <div className={styles.suggestionDesc}>
+                                                            {insight.detail ?? insight.message}
+                                                        </div>
+                                                    </>
+                                                ) : (
+                                                    <div className={styles.suggestionName}>{insight.message}</div>
+                                                )}
+                                            </div>
+                                            {insight.metric && (
+                                                <div className={styles.suggestionMetricCol}>
+                                                    <div className={`${styles.suggestionMetricFig} ${toneClass}`}>
+                                                        {insight.metric}
+                                                    </div>
+                                                    {insight.metricNote && (
+                                                        <div className={styles.suggestionMetricNote}>
+                                                            {insight.metricNote}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
+                                            <Link
+                                                href={insight.actionHref}
+                                                className={`${styles.suggestionActionBtn} ${isUrgent ? styles.suggestionActionBtnUrgent : ''}`}
+                                            >
+                                                {insight.actionLabel}
+                                            </Link>
+                                        </div>
+                                        {idx < visibleInsights.length - 1 && (
+                                            <div className={styles.suggestionDivider} />
+                                        )}
+                                    </div>
+                                );
+                            });
+                        })()}
+                    </div>
                 </div>
 
                 {/* ALLOCATION + LIABILITIES */}
