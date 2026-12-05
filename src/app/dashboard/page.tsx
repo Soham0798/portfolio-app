@@ -8,6 +8,7 @@ import styles from './dashboard.module.css';
 import Link from 'next/link';
 import NumberInput from '@/components/NumberInput';
 import { ResponsiveContainer, AreaChart, Area, XAxis, Tooltip } from 'recharts';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface Holding {
     instrumentId: string;
@@ -291,11 +292,11 @@ export default function DashboardPage() {
             <div className={styles.app}>
                 <div className={styles.heroCard}>
                     <div className={styles.topline}>
-                        <div className={styles.wordmark}>Portf<span>o</span>lio</div>
+                        <div className={styles.wordmark}>Portfol<span>i</span>o</div>
                         <div className={styles.synced}>
                             {isLiveRefreshing ? (
                                 <>
-                                    <span className={styles.pulse} style={{ background: '#f59e0b', boxShadow: '0 0 0 0 rgba(245, 158, 11, 0.7)' }}></span>
+                                    <span className={styles.pulse} style={{ background: '#F2B247' }}></span>
                                     Fetching live market prices...
                                 </>
                             ) : (
@@ -309,7 +310,7 @@ export default function DashboardPage() {
 
                     {/* HERO */}
                     <div className={styles.hero}>
-                        <div style={{ display: 'flex', flexDirection: 'column', width: '100%', minWidth: '400px' }}>
+                        <div className={styles.heroLeft}>
                             <div className={styles.heroEyebrow}>Net worth · as of today</div>
                             <div className={styles.heroNumber}>₹{formatCurrency(netWorth)}</div>
                             
@@ -342,46 +343,65 @@ export default function DashboardPage() {
 
                                 return (
                                     <>
-                                        <div className={`${styles.heroDelta} ${deltaVal < 0 ? styles.neg : ''}`} style={{ marginTop: '4px' }}>
+                                        <div className={`${styles.heroDelta} ${deltaVal < 0 ? styles.neg : ''}`}>
                                             {deltaVal >= 0 ? '▲' : '▼'} ₹{formatCurrency(Math.abs(deltaVal))} ({Math.abs(deltaPct).toFixed(1)}%) {trendRange === 'ALL' ? 'all time' : `in last ${trendRange}`}
                                         </div>
                                         
-                                        <div style={{ width: '100%', height: '140px', marginTop: '24px', marginLeft: '-10px' }}>
+                                        <div className={styles.heroSpark}>
                                             {chartData.length > 0 ? (
-                                                <ResponsiveContainer width="100%" height="100%">
-                                                    <AreaChart data={chartData} margin={{ top: 5, right: 0, left: 0, bottom: 0 }}>
-                                                        <defs>
-                                                            <linearGradient id="fillgrad" x1="0" y1="0" x2="0" y2="1">
-                                                                <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.35"/>
-                                                                <stop offset="100%" stopColor="#60a5fa" stopOpacity="0"/>
-                                                            </linearGradient>
-                                                        </defs>
-                                                        <XAxis dataKey="month" hide={false} axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: 'var(--text-muted)' }} minTickGap={30} />
-                                                        <Tooltip 
-                                                            contentStyle={{ backgroundColor: 'var(--bg-primary)', borderColor: 'var(--border-subtle)', borderRadius: '8px', fontSize: '12px' }}
-                                                            itemStyle={{ color: 'var(--text-primary)' }}
-                                                            formatter={(value: any) => [`₹${formatCurrency(Number(value) || 0)}`, 'Net Worth']}
-                                                            labelFormatter={(label) => label}
-                                                        />
-                                                        <Area type="monotone" dataKey="value" stroke="#60a5fa" strokeWidth={2.5} fillOpacity={1} fill="url(#fillgrad)" />
-                                                    </AreaChart>
-                                                </ResponsiveContainer>
+                                                <>
+                                                    <div style={{ width: '100%', height: '130px' }}>
+                                                        <ResponsiveContainer width="100%" height="100%">
+                                                            <AreaChart data={chartData} margin={{ top: 5, right: 0, left: 0, bottom: 0 }}>
+                                                                <defs>
+                                                                    <linearGradient id="fillgrad" x1="0" y1="0" x2="0" y2="1">
+                                                                        <stop offset="0%" stopColor="#4A90F5" stopOpacity="0.28"/>
+                                                                        <stop offset="100%" stopColor="#4A90F5" stopOpacity="0"/>
+                                                                    </linearGradient>
+                                                                </defs>
+                                                                <XAxis dataKey="month" hide={true} />
+                                                                <Tooltip 
+                                                                    contentStyle={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-subtle)', borderRadius: '10px', fontSize: '12px' }}
+                                                                    itemStyle={{ color: 'var(--text-primary)' }}
+                                                                    formatter={(value: any) => [`₹${formatCurrency(Number(value) || 0)}`, 'Net Worth']}
+                                                                    labelFormatter={(label) => label}
+                                                                />
+                                                                <Area type="monotone" dataKey="value" stroke="#4A90F5" strokeWidth={2.5} strokeLinecap="round" fillOpacity={1} fill="url(#fillgrad)" />
+                                                            </AreaChart>
+                                                        </ResponsiveContainer>
+                                                    </div>
+                                                    <div className={styles.heroChartDates}>
+                                                        <span>{chartData[0]?.month}</span>
+                                                        <span>{chartData[chartData.length - 1]?.month}</span>
+                                                    </div>
+                                                </>
                                             ) : (
-                                                <div style={{ display: 'flex', alignItems: 'center', height: '100%', color: 'var(--text-muted)', fontSize: '13px' }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', height: '130px', color: 'var(--text-muted)', fontSize: '13px' }}>
                                                     Not enough data points yet for this range.
                                                 </div>
                                             )}
                                         </div>
-                                        <div className={styles.trendPills} style={{ alignSelf: 'flex-start', marginTop: '16px' }}>
-                                            {['7D', '1M', '3M', '1Y', 'ALL'].map(range => (
-                                                <button 
-                                                    key={range} 
-                                                    className={`${styles.trendPill} ${trendRange === range ? styles.active : ''}`}
-                                                    onClick={() => setTrendRange(range as any)}
-                                                >
-                                                    {range}
-                                                </button>
-                                            ))}
+                                        <div className={styles.trendPills} style={{ alignSelf: 'flex-start', marginTop: '20px' }}>
+                                            {['7D', '1M', '3M', '1Y', 'ALL'].map(range => {
+                                                const active = trendRange === range;
+                                                return (
+                                                    <motion.button
+                                                        key={range}
+                                                        whileTap={{ scale: 0.92 }}
+                                                        className={`${styles.trendPill} ${active ? styles.active : ''}`}
+                                                        onClick={() => setTrendRange(range as any)}
+                                                    >
+                                                        {active && (
+                                                            <motion.span
+                                                                layoutId="heroRangePill"
+                                                                className={styles.trendPillActiveBg}
+                                                                transition={{ type: 'spring', stiffness: 450, damping: 24 }}
+                                                            />
+                                                        )}
+                                                        <span style={{ position: 'relative', zIndex: 1 }}>{range}</span>
+                                                    </motion.button>
+                                                );
+                                            })}
                                         </div>
                                     </>
                                 );
@@ -390,51 +410,116 @@ export default function DashboardPage() {
                         
                         <div className={styles.heroBadge}>
                             <GaugeMeter score={Math.round(overallScore)} />
-                            <div className={styles.badgeCaption}>Portfolio health score — 8 factors combined</div>
+                            <div className={styles.badgeCaption}>
+                                Portfolio health score<br />8 factors combined
+                            </div>
                             {profile !== 'combined' && (
                                 <div className={styles.ageControl}>
-                                    Age
+                                    <span>Age</span>
                                     <span className={styles.staticAge}>{currentAge}</span>
                                     <span>yrs</span>
                                     <Link href="/dashboard/planning" className={styles.editAgeLink}>Edit</Link>
                                 </div>
                             )}
-                            <button className={styles.breakdownLink} onClick={() => setShowBreakdown(!showBreakdown)}>
-                                {showBreakdown ? 'Hide breakdown' : 'View breakdown'}
-                            </button>
+                            <motion.button
+                                type="button"
+                                className={styles.breakdownLink}
+                                onClick={() => setShowBreakdown(!showBreakdown)}
+                                whileHover={{ scale: 1.04, y: -1 }}
+                                whileTap={{ scale: 0.88, y: 1 }}
+                                transition={{ type: 'spring', stiffness: 520, damping: 14 }}
+                            >
+                                <span>{showBreakdown ? 'Hide breakdown' : 'View breakdown'}</span>
+                                <motion.span
+                                    animate={{ rotate: showBreakdown ? 180 : 0 }}
+                                    transition={{ type: 'spring', stiffness: 420, damping: 16 }}
+                                    style={{ display: 'inline-block', lineHeight: 1 }}
+                                >
+                                    ▾
+                                </motion.span>
+                            </motion.button>
                         </div>
                     </div>
                 </div>
 
                 {/* SCORE BREAKDOWN */}
-                <div className={`${styles.breakdownPanel} ${showBreakdown ? styles.open : ''}`}>
-                    <div className={styles.sectionHead} style={{ marginBottom: '14px' }}>
-                        <div className={styles.sectionTitle} style={{ fontSize: '17px' }}>How {Math.round(overallScore)} is calculated</div>
-                        <div className={styles.sectionSub}>Weighted average of 8 factors</div>
-                    </div>
-                    <div>
-                        {healthScore && Object.entries(healthScore.subScores).map(([key, val]) => {
-                            const isAgeRow = key === 'ageRisk';
-                            const scoreToUse = isAgeRow ? ageRiskScore : val.score;
-                            return (
-                                <div className={styles.breakdownRow} key={key}>
-                                    <div className={`${styles.bdName} ${isAgeRow ? styles.highlight : ''}`}>
-                                        {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
-                                    </div>
-                                    <div className={styles.breakdownTrack}>
-                                        <div className={`${styles.breakdownFill} ${isAgeRow ? styles.highlight : ''}`} style={{ width: `${scoreToUse}%` }}></div>
-                                    </div>
-                                    <div className={styles.bdScore}>{Math.round(scoreToUse)}</div>
-                                    <div className={styles.bdWeight}>{Math.round(val.weight * 100)}%</div>
+                <AnimatePresence initial={false}>
+                    {showBreakdown && (
+                        <motion.div
+                            key="score-breakdown-card"
+                            className={styles.breakdownPanel}
+                            initial={{ opacity: 0, y: -22, scale: 0.93 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: -14, scale: 0.95 }}
+                            transition={{ type: 'spring', stiffness: 360, damping: 17, mass: 0.9 }}
+                        >
+                            <div className={styles.sectionHead} style={{ marginBottom: 0 }}>
+                                <div className={styles.breakdownTitle}>
+                                    How <span className={styles.scoreStrong}>{Math.round(overallScore)}</span> is calculated
                                 </div>
-                            );
-                        })}
-                    </div>
-                    <div className={styles.breakdownTotal}>
-                        <div><span className={styles.btLabel}>Overall score</span></div>
-                        <div className={styles.btValue}>{Math.round(overallScore)} / 100</div>
-                    </div>
-                </div>
+                                <div className={styles.breakdownSub}>Weighted average of 8 factors</div>
+                            </div>
+
+                            <div className={styles.breakdownLegend}>
+                                <span className={styles.breakdownLegendItem}>
+                                    <span className={styles.breakdownLegendPill} style={{ background: 'linear-gradient(90deg, #2F55D4, #1E8A7C)' }}></span>
+                                    Healthy
+                                </span>
+                                <span className={styles.breakdownLegendItem}>
+                                    <span className={styles.breakdownLegendPill} style={{ background: 'linear-gradient(90deg, #F2A93B, #E5832A)' }}></span>
+                                    Needs attention
+                                </span>
+                            </div>
+
+                            <div>
+                                {healthScore && Object.entries(healthScore.subScores).map(([key, val], idx) => {
+                                    const isAgeRow = key === 'ageRisk';
+                                    const scoreToUse = Math.min(100, Math.max(0, isAgeRow ? ageRiskScore : val.score));
+                                    const needsAttention = scoreToUse < 50;
+                                    return (
+                                        <motion.div
+                                            className={styles.breakdownRow}
+                                            key={key}
+                                            initial={{ opacity: 0, y: 8 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={{
+                                                type: 'spring',
+                                                stiffness: 380,
+                                                damping: 22,
+                                                delay: 0.04 + idx * 0.035,
+                                            }}
+                                        >
+                                            <div className={`${styles.bdName} ${isAgeRow ? styles.highlight : ''}`}>
+                                                {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
+                                            </div>
+                                            <div className={styles.breakdownTrack}>
+                                                <motion.div
+                                                    className={`${styles.breakdownFill} ${needsAttention ? styles.warning : ''}`}
+                                                    initial={{ width: 0 }}
+                                                    animate={{ width: `${scoreToUse}%` }}
+                                                    transition={{
+                                                        type: 'spring',
+                                                        stiffness: 240,
+                                                        damping: 18,
+                                                        delay: 0.08 + idx * 0.04,
+                                                    }}
+                                                />
+                                            </div>
+                                            <div className={styles.bdScore}>{Math.round(scoreToUse)}</div>
+                                            <div className={styles.bdWeight}>{Math.round(val.weight * 100)}%</div>
+                                        </motion.div>
+                                    );
+                                })}
+                            </div>
+                            <div className={styles.breakdownTotal}>
+                                <div className={styles.btLabel}>Overall score</div>
+                                <div className={styles.btValue}>
+                                    {Math.round(overallScore)} <span className={styles.btValueOutOf}>/ 100</span>
+                                </div>
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
 
                 {/* QUICK STATS */}
                 <div className={styles.quickstats}>

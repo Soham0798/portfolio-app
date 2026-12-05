@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Fraunces:opsz,wght@9..144,340;9..144,440;9..144,520&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Fraunces:opsz,wght@9..144,340;9..144,440;9..144,520&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700;800&family=Space+Grotesk:wght@500;600;700&family=Tinos:wght@400;700&display=swap');
 
 :root {
   --bg-primary: #05070D;
@@ -15,6 +15,12 @@
   --accent-primary: #60a5fa;
   --accent-secondary: #3b82f6;
   --accent-gradient: linear-gradient(135deg, #3b82f6, #60a5fa);
+
+  --pill-track-bg: rgba(255, 255, 255, 0.06);
+  --pill-active-bg: #1e293b;
+  --pill-badge-bg: rgba(59, 130, 246, 0.16);
+  --pill-badge-text: #93c5fd;
+  --track-bg: rgba(255, 255, 255, 0.08);
 
   --color-gain: #34d399;
   --color-loss: #f87171;
@@ -48,9 +54,15 @@
   --text-secondary: #111111;
   --text-muted: #222222;
 
-  --accent-primary: #3b82f6;
-  --accent-secondary: #2563eb;
-  --accent-gradient: linear-gradient(135deg, #3b82f6, #2563eb);
+  --accent-primary: #2F6FDB;
+  --accent-secondary: #1F57B8;
+  --accent-gradient: linear-gradient(135deg, #2F6FDB, #1F57B8);
+
+  --pill-track-bg: #D3EAFB;
+  --pill-active-bg: #FFFFFF;
+  --pill-badge-bg: #EAF2FD;
+  --pill-badge-text: #1F57B8;
+  --track-bg: #E9EFF7;
 
   --color-gain: #10b981;
   --color-loss: #ef4444;
