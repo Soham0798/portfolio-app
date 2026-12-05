@@ -429,14 +429,7 @@ export default function DashboardPage() {
                                 whileTap={{ y: 1.5, scale: 0.98 }}
                                 transition={{ duration: 0.1, ease: 'easeOut' }}
                             >
-                                <span>{showBreakdown ? 'Hide breakdown' : 'View breakdown'}</span>
-                                <motion.span
-                                    animate={{ rotate: showBreakdown ? 180 : 0 }}
-                                    transition={{ duration: 0.2, ease: 'easeOut' }}
-                                    style={{ display: 'inline-block', lineHeight: 1 }}
-                                >
-                                    ▾
-                                </motion.span>
+                                {showBreakdown ? 'Hide breakdown' : 'View breakdown'}
                             </motion.button>
                         </div>
                     </div>
