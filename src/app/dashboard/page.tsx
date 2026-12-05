@@ -290,6 +290,7 @@ export default function DashboardPage() {
     return (
         <div className={styles.page}>
             <div className={styles.app}>
+                <div>
                 <div className={styles.heroCard}>
                     <div className={styles.topline}>
                         <div className={styles.wordmark}>Portfol<span>i</span>o</div>
@@ -445,80 +446,90 @@ export default function DashboardPage() {
                 <AnimatePresence initial={false}>
                     {showBreakdown && (
                         <motion.div
-                            key="score-breakdown-card"
-                            className={styles.breakdownPanel}
-                            initial={{ opacity: 0, y: -22, scale: 0.93 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: -14, scale: 0.95 }}
-                            transition={{ type: 'spring', stiffness: 360, damping: 17, mass: 0.9 }}
+                            key="score-breakdown-wrap"
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                            style={{ overflow: 'hidden', padding: '0 8px 6px', margin: '0 -8px -6px' }}
                         >
-                            <div className={styles.sectionHead} style={{ marginBottom: 0 }}>
-                                <div className={styles.breakdownTitle}>
-                                    How <span className={styles.scoreStrong}>{Math.round(overallScore)}</span> is calculated
+                            <motion.div
+                                className={styles.breakdownPanel}
+                                style={{ marginTop: 20 }}
+                                initial={{ y: -18, scale: 0.94 }}
+                                animate={{ y: 0, scale: 1 }}
+                                exit={{ y: -14, scale: 0.95 }}
+                                transition={{ type: 'spring', stiffness: 360, damping: 17, mass: 0.9 }}
+                            >
+                                <div className={styles.sectionHead} style={{ marginBottom: 0 }}>
+                                    <div className={styles.breakdownTitle}>
+                                        How <span className={styles.scoreStrong}>{Math.round(overallScore)}</span> is calculated
+                                    </div>
+                                    <div className={styles.breakdownSub}>Weighted average of 8 factors</div>
                                 </div>
-                                <div className={styles.breakdownSub}>Weighted average of 8 factors</div>
-                            </div>
 
-                            <div className={styles.breakdownLegend}>
-                                <span className={styles.breakdownLegendItem}>
-                                    <span className={styles.breakdownLegendPill} style={{ background: 'linear-gradient(90deg, #2F55D4, #1E8A7C)' }}></span>
-                                    Healthy
-                                </span>
-                                <span className={styles.breakdownLegendItem}>
-                                    <span className={styles.breakdownLegendPill} style={{ background: 'linear-gradient(90deg, #F2A93B, #E5832A)' }}></span>
-                                    Needs attention
-                                </span>
-                            </div>
-
-                            <div>
-                                {healthScore && Object.entries(healthScore.subScores).map(([key, val], idx) => {
-                                    const isAgeRow = key === 'ageRisk';
-                                    const scoreToUse = Math.min(100, Math.max(0, isAgeRow ? ageRiskScore : val.score));
-                                    const needsAttention = scoreToUse < 50;
-                                    return (
-                                        <motion.div
-                                            className={styles.breakdownRow}
-                                            key={key}
-                                            initial={{ opacity: 0, y: 8 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            transition={{
-                                                type: 'spring',
-                                                stiffness: 380,
-                                                damping: 22,
-                                                delay: 0.04 + idx * 0.035,
-                                            }}
-                                        >
-                                            <div className={`${styles.bdName} ${isAgeRow ? styles.highlight : ''}`}>
-                                                {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
-                                            </div>
-                                            <div className={styles.breakdownTrack}>
-                                                <motion.div
-                                                    className={`${styles.breakdownFill} ${needsAttention ? styles.warning : ''}`}
-                                                    initial={{ width: 0 }}
-                                                    animate={{ width: `${scoreToUse}%` }}
-                                                    transition={{
-                                                        type: 'spring',
-                                                        stiffness: 240,
-                                                        damping: 18,
-                                                        delay: 0.08 + idx * 0.04,
-                                                    }}
-                                                />
-                                            </div>
-                                            <div className={styles.bdScore}>{Math.round(scoreToUse)}</div>
-                                            <div className={styles.bdWeight}>{Math.round(val.weight * 100)}%</div>
-                                        </motion.div>
-                                    );
-                                })}
-                            </div>
-                            <div className={styles.breakdownTotal}>
-                                <div className={styles.btLabel}>Overall score</div>
-                                <div className={styles.btValue}>
-                                    {Math.round(overallScore)} <span className={styles.btValueOutOf}>/ 100</span>
+                                <div className={styles.breakdownLegend}>
+                                    <span className={styles.breakdownLegendItem}>
+                                        <span className={styles.breakdownLegendPill} style={{ background: 'linear-gradient(90deg, #2F55D4, #1E8A7C)' }}></span>
+                                        Healthy
+                                    </span>
+                                    <span className={styles.breakdownLegendItem}>
+                                        <span className={styles.breakdownLegendPill} style={{ background: 'linear-gradient(90deg, #F2A93B, #E5832A)' }}></span>
+                                        Needs attention
+                                    </span>
                                 </div>
-                            </div>
+
+                                <div>
+                                    {healthScore && Object.entries(healthScore.subScores).map(([key, val], idx) => {
+                                        const isAgeRow = key === 'ageRisk';
+                                        const scoreToUse = Math.min(100, Math.max(0, isAgeRow ? ageRiskScore : val.score));
+                                        const needsAttention = scoreToUse < 50;
+                                        return (
+                                            <motion.div
+                                                className={styles.breakdownRow}
+                                                key={key}
+                                                initial={{ opacity: 0, y: 8 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                transition={{
+                                                    type: 'spring',
+                                                    stiffness: 380,
+                                                    damping: 22,
+                                                    delay: 0.04 + idx * 0.035,
+                                                }}
+                                            >
+                                                <div className={`${styles.bdName} ${isAgeRow ? styles.highlight : ''}`}>
+                                                    {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
+                                                </div>
+                                                <div className={styles.breakdownTrack}>
+                                                    <motion.div
+                                                        className={`${styles.breakdownFill} ${needsAttention ? styles.warning : ''}`}
+                                                        initial={{ width: 0 }}
+                                                        animate={{ width: `${scoreToUse}%` }}
+                                                        transition={{
+                                                            type: 'spring',
+                                                            stiffness: 240,
+                                                            damping: 18,
+                                                            delay: 0.08 + idx * 0.04,
+                                                        }}
+                                                    />
+                                                </div>
+                                                <div className={styles.bdScore}>{Math.round(scoreToUse)}</div>
+                                                <div className={styles.bdWeight}>{Math.round(val.weight * 100)}%</div>
+                                            </motion.div>
+                                        );
+                                    })}
+                                </div>
+                                <div className={styles.breakdownTotal}>
+                                    <div className={styles.btLabel}>Overall score</div>
+                                    <div className={styles.btValue}>
+                                        {Math.round(overallScore)} <span className={styles.btValueOutOf}>/ 100</span>
+                                    </div>
+                                </div>
+                            </motion.div>
                         </motion.div>
                     )}
                 </AnimatePresence>
+                </div>
 
                 {/* QUICK STATS */}
                 <div className={styles.quickstats}>
