@@ -527,31 +527,30 @@
 }
 
 .donut {
-  width: 144px;
-  height: 144px;
+  width: 156px;
+  height: 156px;
   border-radius: 50%;
   flex-shrink: 0;
   position: relative;
-  /* background conic-gradient will be inline */
 }
 
-.donut::after {
-  content: '';
-  position: absolute;
-  inset: 16px;
-  border-radius: 50%;
-  background: var(--bg-card);
+.donutSvg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
 }
 
 .donutCenter {
   position: absolute;
-  inset: 16px;
+  inset: 22px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   font-family: 'IBM Plex Mono', monospace;
   z-index: 2;
+  text-align: center;
 }
 
 .donutCenter .amt {
@@ -567,6 +566,10 @@
   letter-spacing: .08em;
   text-transform: uppercase;
   margin-top: 2px;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .legend {

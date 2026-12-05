@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef, useCallback } from 'react';
 import GaugeMeter from '@/components/GaugeMeter';
+import AllocationDonut from '@/components/AllocationDonut';
 import { useProfile } from '@/components/ProfileContext';
 import styles from './dashboard.module.css';
 import Link from 'next/link';
@@ -254,17 +255,11 @@ export default function DashboardPage() {
 
     const bucketArray = Object.entries(assetBuckets).filter(([_, val]) => val > 0).sort((a, b) => b[1] - a[1]);
     const allocColors = ['#60a5fa', '#34d399', '#8b5cf6', '#f59e0b', '#ec4899', '#14b8a6', '#64748b'];
-
-    let conicGradient = '';
-    let currentDegree = 0;
-    bucketArray.forEach(([name, val], index) => {
-        const pct = val / totalAssets;
-        const degrees = pct * 360;
-        const color = allocColors[index % allocColors.length];
-        conicGradient += `${color} ${currentDegree}deg ${currentDegree + degrees}deg, `;
-        currentDegree += degrees;
-    });
-    conicGradient = conicGradient.slice(0, -2); // remove last comma
+    const allocationSlices = bucketArray.map(([name, value], index) => ({
+        name,
+        value,
+        color: allocColors[index % allocColors.length],
+    }));
 
     // Calculate dynamic age risk score based on actual age
     const currentAge = summary?.userProfile?.age || 30;
@@ -494,28 +489,11 @@ export default function DashboardPage() {
                             <div className={styles.sectionTitle}>What you own</div>
                             <div className={styles.sectionSub}>{bucketArray.length} asset classes</div>
                         </div>
-                        <div className={styles.donutWrap}>
-                            <div className={styles.donut} style={{ background: conicGradient ? `conic-gradient(${conicGradient})` : 'var(--bg-secondary)' }}>
-                                <div className={styles.donutCenter}>
-                                    <div className={styles.amt}>₹{formatCurrency(totalAssets)}</div>
-                                    <div className={styles.lbl}>Assets</div>
-                                </div>
-                            </div>
-                            <div className={styles.legend}>
-                                {bucketArray.map(([name, val], index) => {
-                                    const color = allocColors[index % allocColors.length];
-                                    const pct = totalAssets > 0 ? (val / totalAssets) * 100 : 0;
-                                    return (
-                                        <div className={styles.legendRow} key={name}>
-                                            <span className={styles.sw} style={{ background: color }}></span>
-                                            <span className={styles.name}>{name}</span>
-                                            <span className={styles.pct}>{Math.round(pct)}%</span>
-                                            <span className={styles.val}>₹{formatCurrency(val)}</span>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
+                        <AllocationDonut
+                            slices={allocationSlices}
+                            totalAssets={totalAssets}
+                            formatCurrency={formatCurrency}
+                        />
                     </div>
 
                     <div className={styles.section}>
