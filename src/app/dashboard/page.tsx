@@ -425,14 +425,13 @@ export default function DashboardPage() {
                                 type="button"
                                 className={styles.breakdownLink}
                                 onClick={() => setShowBreakdown(!showBreakdown)}
-                                whileHover={{ scale: 1.04, y: -1 }}
-                                whileTap={{ scale: 0.88, y: 1 }}
-                                transition={{ type: 'spring', stiffness: 520, damping: 14 }}
+                                whileTap={{ y: 1.5, scale: 0.98 }}
+                                transition={{ duration: 0.1, ease: 'easeOut' }}
                             >
                                 <span>{showBreakdown ? 'Hide breakdown' : 'View breakdown'}</span>
                                 <motion.span
                                     animate={{ rotate: showBreakdown ? 180 : 0 }}
-                                    transition={{ type: 'spring', stiffness: 420, damping: 16 }}
+                                    transition={{ duration: 0.2, ease: 'easeOut' }}
                                     style={{ display: 'inline-block', lineHeight: 1 }}
                                 >
                                     ▾
