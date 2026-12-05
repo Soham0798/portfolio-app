@@ -122,6 +122,8 @@ export default function AllocationDonut({ slices, totalAssets, formatCurrency }:
                             const initialSpread = canSeparate ? 6 : 0;
                             const settledSpread = canSeparate ? (isHovered ? 7.5 : 3.2) : 0;
                             const currentSpread = isSeparated ? settledSpread : 0;
+                            const hitArcLen = Math.max(s.arcLen, 12);
+                            const hitStartDeg = s.startDeg - ((hitArcLen - s.arcLen) / CIRCUMFERENCE) * 180;
 
                             return (
                                 <motion.g
@@ -140,6 +142,18 @@ export default function AllocationDonut({ slices, totalAssets, formatCurrency }:
                                     onMouseEnter={() => setHoveredIndex(s.index)}
                                     onMouseLeave={() => setHoveredIndex(null)}
                                 >
+                                    {/* Wider invisible hit ring so hovering slices (especially small ones) is effortless */}
+                                    <circle
+                                        cx={CX}
+                                        cy={CY}
+                                        r={R}
+                                        fill="none"
+                                        stroke="transparent"
+                                        strokeWidth={STROKE_WIDTH + 18}
+                                        strokeDasharray={`${hitArcLen} ${CIRCUMFERENCE}`}
+                                        transform={`rotate(${hitStartDeg - 90} ${CX} ${CY})`}
+                                        pointerEvents="stroke"
+                                    />
                                     <motion.circle
                                         cx={CX}
                                         cy={CY}
