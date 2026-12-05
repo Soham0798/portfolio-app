@@ -120,7 +120,7 @@ const NAV_GROUPS = [
 function DashboardShell({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     const router = useRouter();
-    const { profile, setProfile } = useProfile();
+    const { profile, setProfile, isDemo, setIsDemo } = useProfile();
     const [mobileOpen, setMobileOpen] = useState(false);
     const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
     const [accountDropdownOpen, setAccountDropdownOpen] = useState(false);
@@ -135,8 +135,10 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
             .then(data => {
                 if (data.user) {
                     setCurrentUser(data.user);
+                    const demoMode = data.user.username === 'demo';
+                    setIsDemo(demoMode);
                     // Automatically switch to a valid demo profile if logged in as demo
-                    if (data.user.username === 'demo' && !['personal', 'retirement', 'combined'].includes(profile.toLowerCase())) {
+                    if (demoMode && !['personal', 'retirement', 'combined'].includes(profile.toLowerCase())) {
                         setProfile('personal');
                     }
                 }
@@ -144,7 +146,6 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
             .catch(() => {});
     }, []);
 
-    const isDemo = currentUser?.username === 'demo';
     const PROFILES = isDemo ? ['personal', 'retirement', 'combined'] : ['sameer', 'snehal', 'soham', 'combined'];
 
     const handleLogout = async () => {

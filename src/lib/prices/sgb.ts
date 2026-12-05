@@ -1,4 +1,4 @@
-import { fetchYahooPrice, PriceResult } from './yahoo';
+import { PriceResult } from './yahoo';
 import { fetchGoldPriceINR } from './gold';
 
 export interface SGBSeries {
@@ -112,6 +112,7 @@ async function getNSECookies(): Promise<string> {
             'Accept-Language': 'en-US,en;q=0.9',
         },
         redirect: 'follow',
+        signal: AbortSignal.timeout(8000),
     });
     const setCookies = res.headers.getSetCookie?.() || [];
     const cookieStr = setCookies.map((c: string) => c.split(';')[0]).join('; ');
@@ -133,6 +134,7 @@ export async function fetchAllNSESGBPrices(): Promise<Map<string, PriceResult>> 
                 'Referer': 'https://www.nseindia.com/market-data/sovereign-gold-bond',
                 'Cookie': cookies,
             },
+            signal: AbortSignal.timeout(8000),
         });
         if (!res.ok) return result;
 

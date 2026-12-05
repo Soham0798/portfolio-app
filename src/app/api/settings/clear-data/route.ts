@@ -3,6 +3,7 @@ import dbConnect from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
 import Transaction from '@/models/Transaction';
 import ManualAsset from '@/models/ManualAssets';
+import SIP from '@/models/SIP';
 
 export async function DELETE(req: NextRequest) {
     const user = await getCurrentUser();
@@ -19,8 +20,11 @@ export async function DELETE(req: NextRequest) {
             query.profile = profile;
         }
 
-        await Transaction.deleteMany(query);
-        await ManualAsset.deleteMany(query);
+        await Promise.all([
+            Transaction.deleteMany(query),
+            ManualAsset.deleteMany(query),
+            SIP.deleteMany(query),
+        ]);
 
         return NextResponse.json({ message: 'All transactions and manual assets deleted successfully' });
     } catch (error: any) {

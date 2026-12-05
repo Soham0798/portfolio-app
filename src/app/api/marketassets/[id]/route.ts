@@ -3,6 +3,7 @@ import dbConnect from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
 import Transaction from '@/models/Transaction';
 import Instrument from '@/models/Instrument';
+import SIP from '@/models/SIP';
 
 export async function PUT(
     req: NextRequest,
@@ -72,7 +73,10 @@ export async function DELETE(
         query.profile = profile;
     }
 
-    await Transaction.deleteMany(query);
+    await Promise.all([
+        Transaction.deleteMany(query),
+        SIP.deleteMany(query),
+    ]);
 
     return NextResponse.json({ message: 'Holding deleted' });
 }

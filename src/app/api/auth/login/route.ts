@@ -38,8 +38,9 @@ export async function POST(req: NextRequest) {
         let isValid = false;
         const [salt, storedHash] = user.password.split(':');
         if (salt && storedHash) {
-            const hash = crypto.scryptSync(password, salt, 64).toString('hex');
-            isValid = (hash === storedHash);
+            const hashBuf = crypto.scryptSync(password, salt, 64);
+            const storedBuf = Buffer.from(storedHash, 'hex');
+            isValid = hashBuf.length === storedBuf.length && crypto.timingSafeEqual(hashBuf, storedBuf);
         }
         
         if (!isValid) {

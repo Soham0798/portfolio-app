@@ -29,5 +29,6 @@ const sipSchema = new Schema<ISIP>(
 sipSchema.index({ userId: 1, profile: 1, instrumentId: 1 });
 // Index for cron job finding SIPs due for execution
 sipSchema.index({ status: 1, nextExecutionDate: 1 });
+sipSchema.index({ userId: 1, status: 1, nextExecutionDate: 1 });
 
 export default mongoose.models.SIP || mongoose.model<ISIP>('SIP', sipSchema);

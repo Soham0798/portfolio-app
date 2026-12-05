@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
-import Instrument from '@/models/Instrument';
 import Transaction from '@/models/Transaction';
 import ManualAsset from '@/models/ManualAssets';
 import DailySnapshot from '@/models/DailySnapshots';
-import SIP from '@/models/SIP';
 import { refreshAllPrices } from '@/lib/prices';
+import { executeDueSIPs } from '@/lib/sipExecutor';
 
 export const maxDuration = 60; // Max allowed for Vercel Hobby
 export const dynamic = 'force-dynamic';
@@ -14,7 +13,7 @@ export const revalidate = 0;
 export async function GET(req: NextRequest) {
     const authHeader = req.headers.get('authorization');
 
-    if (process.env.NODE_ENV !== 'development' && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    if (process.env.NODE_ENV !== 'development' && (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`)) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -26,6 +25,11 @@ export async function GET(req: NextRequest) {
     if (action === 'refresh-prices') {
         const results = await refreshAllPrices();
         return NextResponse.json({ message: 'Price refresh complete', results });
+    }
+
+    if (action === 'execute-sips') {
+        const sipResults = await executeDueSIPs({ refreshStalePrices: true });
+        return NextResponse.json({ message: 'SIP execution complete', sips: sipResults });
     }
 
     if (action === 'daily-snapshot') {
@@ -42,8 +46,15 @@ export async function GET(req: NextRequest) {
 
     if (action === 'daily-run') {
         // Combined action: refresh prices first, execute SIPs, then generate snapshot
-        const priceResults = await refreshAllPrices();
-        const sipResults = await executeSIPs();
+        let priceResults: any = { updated: 0, failed: 0, errors: [] };
+        try {
+            priceResults = await refreshAllPrices();
+        } catch (err: any) {
+            console.error('Cron price refresh failed:', err);
+            priceResults = { updated: 0, failed: 0, errors: [err?.message || 'Price refresh error'] };
+        }
+
+        const sipResults = await executeDueSIPs();
         const snapshotRes = await generateSnapshotInternal();
         if (!snapshotRes) {
             return NextResponse.json({ message: 'Prices refreshed but no transactions found for snapshot', prices: priceResults, sips: sipResults });
@@ -60,49 +71,6 @@ export async function GET(req: NextRequest) {
     }
 
     return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
-}
-
-async function executeSIPs() {
-    const now = new Date();
-    const istOffset = 5.5 * 60 * 60 * 1000;
-    const istDate = new Date(now.getTime() + istOffset);
-    istDate.setHours(23, 59, 59, 999); // End of today in IST
-
-    const dueSips = await SIP.find({
-        status: 'ACTIVE',
-        nextExecutionDate: { $lte: istDate }
-    }).populate('instrumentId');
-
-    let executedCount = 0;
-
-    for (const sip of dueSips) {
-        if (!sip.instrumentId || !sip.instrumentId.currentPrice) continue;
-
-        const price = sip.instrumentId.currentPrice;
-        const quantity = sip.amount / price;
-
-        await Transaction.create({
-            userId: sip.userId,
-            profile: sip.profile,
-            instrumentId: sip.instrumentId._id,
-            type: 'BUY',
-            date: new Date(istDate.getTime() - istOffset), // Keep as UTC for consistency
-            quantity,
-            price,
-            fees: 0,
-            notes: 'Automated SIP Execution'
-        });
-
-        // Advance next execution date by 1 month
-        const nextDate = new Date(sip.nextExecutionDate);
-        nextDate.setMonth(nextDate.getMonth() + 1);
-        sip.nextExecutionDate = nextDate;
-        await sip.save();
-
-        executedCount++;
-    }
-
-    return { executed: executedCount, pending: dueSips.length - executedCount };
 }
 
 

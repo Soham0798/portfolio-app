@@ -3,6 +3,7 @@ import dbConnect from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
 import Transaction, { PROFILES } from '@/models/Transaction';
 import ManualAsset from '@/models/ManualAssets';
+import SIP from '@/models/SIP';
 
 export async function POST(req: NextRequest) {
     const user = await getCurrentUser();
@@ -32,6 +33,11 @@ export async function POST(req: NextRequest) {
         );
 
         const assetRes = await ManualAsset.updateMany(
+            { userId: user.userId, profile: fromProfile },
+            { $set: { profile: toProfile } }
+        );
+
+        await SIP.updateMany(
             { userId: user.userId, profile: fromProfile },
             { $set: { profile: toProfile } }
         );

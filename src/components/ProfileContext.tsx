@@ -7,17 +7,22 @@ type Profile = 'sameer' | 'snehal' | 'soham' | 'combined' | 'personal' | 'retire
 interface ProfileContextType {
     profile: Profile;
     setProfile: (p: Profile) => void;
+    isDemo: boolean;
+    setIsDemo: (v: boolean) => void;
 }
 
 const ProfileContext = createContext<ProfileContextType>({
     profile: 'combined',
     setProfile: () => { },
+    isDemo: false,
+    setIsDemo: () => { },
 });
 
 export function ProfileProvider({ children }: { children: React.ReactNode }) {
     const [profile, setProfile] = useState<Profile>('combined');
+    const [isDemo, setIsDemo] = useState(false);
     return (
-        <ProfileContext.Provider value={{ profile, setProfile }}>
+        <ProfileContext.Provider value={{ profile, setProfile, isDemo, setIsDemo }}>
             {children}
         </ProfileContext.Provider>
     );

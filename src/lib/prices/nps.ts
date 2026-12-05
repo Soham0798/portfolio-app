@@ -1,10 +1,11 @@
-import { PriceResult } from './yahoo';
+import { fetchBatch, PriceResult } from './yahoo';
 
 
 export async function fetchNPSNav(schemeCode: string): Promise<PriceResult | null> {
     try {
         const res = await fetch(`https://npsnav.in/api/detailed/${schemeCode}`, {
             next: { revalidate: 0 },
+            signal: AbortSignal.timeout(8000),
         });
 
         if (!res.ok) {
@@ -52,15 +53,5 @@ async function fetchNPSNavSimple(schemeCode: string): Promise<PriceResult | null
 export async function fetchNPSNavs(
     schemeCodes: string[]
 ): Promise<Map<string, PriceResult>> {
-    const results = new Map<string, PriceResult>();
-
-    for (const code of schemeCodes) {
-        const nav = await fetchNPSNav(code);
-        if (nav) {
-            results.set(code, nav);
-        }
-        await new Promise(resolve => setTimeout(resolve, 300));
-    }
-
-    return results;
+    return fetchBatch(schemeCodes, fetchNPSNav, 6, 0);
 }

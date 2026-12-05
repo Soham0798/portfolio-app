@@ -18,7 +18,12 @@ export async function PUT(
 
     const updateFields: any = {};
     if (name !== undefined) updateFields.name = name;
-    if (tickerSymbol !== undefined) updateFields.tickerSymbol = tickerSymbol;
+    if (tickerSymbol !== undefined) {
+        if (typeof tickerSymbol !== 'string' || !/^[A-Z0-9._\-\/: ]{1,60}$/i.test(tickerSymbol)) {
+            return NextResponse.json({ error: 'Invalid ticker symbol format' }, { status: 400 });
+        }
+        updateFields.tickerSymbol = tickerSymbol;
+    }
     if (assetType !== undefined) updateFields.assetType = assetType;
     if (exchange !== undefined) updateFields.exchange = exchange;
     if (isActive !== undefined) updateFields.isActive = isActive;

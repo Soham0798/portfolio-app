@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import SIP from '@/models/SIP';
+import Instrument from '@/models/Instrument';
+import { PROFILES } from '@/models/Transaction';
 import { getCurrentUser } from '@/lib/auth';
+import { computeNextSipDate } from '@/lib/sipExecutor';
 import mongoose from 'mongoose';
+
+const VALID_PROFILES = new Set<string>(PROFILES);
 
 // Fetch SIPs for a specific instrument and profile
 export async function GET(req: NextRequest) {
@@ -15,14 +20,21 @@ export async function GET(req: NextRequest) {
         const profile = searchParams.get('profile');
         const instrumentId = searchParams.get('instrumentId');
 
-        const query: any = { userId: new mongoose.Types.ObjectId(user.userId) };
-        if (profile) query.profile = profile;
-        if (instrumentId) query.instrumentId = new mongoose.Types.ObjectId(instrumentId);
+        const query: Record<string, unknown> = { userId: new mongoose.Types.ObjectId(user.userId) };
+        if (profile && profile.toLowerCase() !== 'combined') {
+            query.profile = profile;
+        }
+        if (instrumentId) {
+            if (!mongoose.Types.ObjectId.isValid(instrumentId)) {
+                return NextResponse.json({ error: 'Invalid instrumentId' }, { status: 400 });
+            }
+            query.instrumentId = new mongoose.Types.ObjectId(instrumentId);
+        }
 
         const sips = await SIP.find(query).sort({ createdAt: -1 });
         return NextResponse.json(sips);
-    } catch (error: any) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+    } catch {
+        return NextResponse.json({ error: 'Failed to fetch SIPs' }, { status: 500 });
     }
 }
 
@@ -40,27 +52,43 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
         }
 
-        // Calculate next execution date based on dateOfMonth
-        const now = new Date();
-        const istOffset = 5.5 * 60 * 60 * 1000;
-        const istDate = new Date(now.getTime() + istOffset);
-        
-        let nextDate = new Date(istDate.getFullYear(), istDate.getMonth(), dateOfMonth);
-        // If the date has already passed this month, schedule for next month
-        if (nextDate <= istDate) {
-            nextDate.setMonth(nextDate.getMonth() + 1);
+        if (typeof profile !== 'string' || !VALID_PROFILES.has(profile)) {
+            return NextResponse.json({ error: 'Please select a valid profile for the SIP' }, { status: 400 });
         }
 
+        if (typeof instrumentId !== 'string' || !mongoose.Types.ObjectId.isValid(instrumentId)) {
+            return NextResponse.json({ error: 'Invalid instrumentId' }, { status: 400 });
+        }
+
+        const numAmount = Number(amount);
+        const numDay = Math.floor(Number(dateOfMonth));
+        if (!Number.isFinite(numAmount) || numAmount <= 0) {
+            return NextResponse.json({ error: 'SIP amount must be greater than 0' }, { status: 400 });
+        }
+        if (!Number.isFinite(numDay) || numDay < 1 || numDay > 28) {
+            return NextResponse.json({ error: 'Date of month must be between 1 and 28' }, { status: 400 });
+        }
+
+        const instrument = await Instrument.findOne({
+            _id: new mongoose.Types.ObjectId(instrumentId),
+            userId: new mongoose.Types.ObjectId(user.userId),
+        });
+        if (!instrument) {
+            return NextResponse.json({ error: 'Instrument not found' }, { status: 404 });
+        }
+
+        const nextDate = computeNextSipDate(numDay);
+
         const sip = await SIP.findOneAndUpdate(
-            { 
+            {
                 userId: new mongoose.Types.ObjectId(user.userId),
                 profile,
                 instrumentId: new mongoose.Types.ObjectId(instrumentId)
             },
             {
                 $set: {
-                    amount: Number(amount),
-                    dateOfMonth: Number(dateOfMonth),
+                    amount: numAmount,
+                    dateOfMonth: numDay,
                     nextExecutionDate: nextDate,
                     status: 'ACTIVE'
                 }
@@ -69,8 +97,8 @@ export async function POST(req: NextRequest) {
         );
 
         return NextResponse.json(sip, { status: 201 });
-    } catch (error: any) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+    } catch {
+        return NextResponse.json({ error: 'Failed to save SIP' }, { status: 500 });
     }
 }
 
@@ -89,6 +117,10 @@ export async function DELETE(req: NextRequest) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
         }
 
+        if (!mongoose.Types.ObjectId.isValid(instrumentId)) {
+            return NextResponse.json({ error: 'Invalid instrumentId' }, { status: 400 });
+        }
+
         await SIP.findOneAndDelete({
             userId: new mongoose.Types.ObjectId(user.userId),
             profile,
@@ -96,7 +128,7 @@ export async function DELETE(req: NextRequest) {
         });
 
         return NextResponse.json({ success: true });
-    } catch (error: any) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+    } catch {
+        return NextResponse.json({ error: 'Failed to delete SIP' }, { status: 500 });
     }
 }

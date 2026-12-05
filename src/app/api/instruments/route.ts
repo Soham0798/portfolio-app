@@ -46,6 +46,9 @@ export async function POST(req: NextRequest) {
 
     try {
         const body = await req.json();
+        if (typeof body.tickerSymbol !== 'string' || !/^[A-Z0-9._\-\/: ]{1,60}$/i.test(body.tickerSymbol)) {
+            return NextResponse.json({ error: 'Invalid ticker symbol format' }, { status: 400 });
+        }
         const instrument = await Instrument.create({
             userId: user.userId,
             tickerSymbol: body.tickerSymbol,

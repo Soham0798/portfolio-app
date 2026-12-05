@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
 import Transaction from '@/models/Transaction';
-import Instrument from '@/models/Instrument';
 import ManualAsset from '@/models/ManualAssets';
 import Liability from '@/models/Liability';
 import Goal from '@/models/Goal';
 import UserProfile from '@/models/UserProfile';
+import { executeDueSIPs } from '@/lib/sipExecutor';
 
 import mongoose from 'mongoose';
 
@@ -15,6 +15,13 @@ export async function GET(req: NextRequest) {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     await dbConnect();
+
+    // Ensure any due monthly SIPs are executed atomically even if Vercel Cron was missed or running locally
+    try {
+        await executeDueSIPs({ userId: user.userId, refreshStalePrices: true });
+    } catch (err) {
+        console.error('Catch-up SIP check failed:', err);
+    }
 
     const { searchParams } = new URL(req.url);
     const profile = searchParams.get('profile');

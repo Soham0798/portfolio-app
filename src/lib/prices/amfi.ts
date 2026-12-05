@@ -1,4 +1,4 @@
-import { PriceResult } from './yahoo';
+import { fetchBatch, PriceResult } from './yahoo';
 
 
 const navCache = new Map<string, { data: PriceResult, timestamp: number }>();
@@ -27,7 +27,8 @@ export async function fetchMutualFundNAV(schemeCode: string): Promise<PriceResul
                     headers: {
                         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
                         'Accept': 'application/json'
-                    }
+                    },
+                    signal: AbortSignal.timeout(8000),
                 });
 
                 lastStatus = res.status;
@@ -78,21 +79,7 @@ export async function fetchMutualFundNAV(schemeCode: string): Promise<PriceResul
 export async function fetchMutualFundNAVs(
     schemeCodes: string[]
 ): Promise<Map<string, PriceResult>> {
-    const results = new Map<string, PriceResult>();
-    
-    // Process sequentially but with cache/deduping
-    for (const code of schemeCodes) {
-        const nav = await fetchMutualFundNAV(code);
-        if (nav) {
-            results.set(code, nav);
-        }
-        // Small delay if we actually made a network request
-        if (!navCache.has(code) || (Date.now() - navCache.get(code)!.timestamp) < 500) {
-             await new Promise(resolve => setTimeout(resolve, 400));
-        }
-    }
-
-    return results;
+    return fetchBatch(schemeCodes, fetchMutualFundNAV, 6, 150);
 }
 
 export interface AMFIScheme {

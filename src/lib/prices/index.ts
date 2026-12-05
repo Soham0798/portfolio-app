@@ -53,118 +53,75 @@ export async function refreshAllPrices(instrumentIds?: string[]): Promise<Refres
         }
     }
 
-    if (stocks.length > 0) {
-        const tickers = stocks.map(s => s.tickerSymbol);
-        const prices = await fetchYahooPrices(tickers);
+    const [
+        stockPricesRes,
+        mfNavsRes,
+        npsNavsRes,
+        goldPriceRes,
+        silverPriceRes,
+        nseSgbPricesRes,
+    ] = await Promise.allSettled([
+        stocks.length > 0 ? fetchYahooPrices(stocks.map(s => s.tickerSymbol)) : Promise.resolve(new Map<string, PriceResult>()),
+        mutualFunds.length > 0 ? fetchMutualFundNAVs(mutualFunds.map(m => m.tickerSymbol)) : Promise.resolve(new Map<string, PriceResult>()),
+        npsSchemes.length > 0 ? fetchNPSNavs(npsSchemes.map(n => n.tickerSymbol)) : Promise.resolve(new Map<string, PriceResult>()),
+        (goldInstruments.length > 0 || sgbInstruments.length > 0) ? fetchGoldPriceINR() : Promise.resolve(null),
+        silverInstruments.length > 0 ? fetchSilverPriceINR() : Promise.resolve(null),
+        sgbInstruments.length > 0 ? fetchAllNSESGBPrices() : Promise.resolve(new Map<string, PriceResult>()),
+    ]);
 
-        for (const inst of stocks) {
-            const price = prices.get(inst.tickerSymbol);
-            if (price) {
-                inst.previousClose = price.previousClose;
-                inst.currentPrice = price.currentPrice;
-                inst.priceLastUpdated = new Date();
-                await inst.save();
-                result.updated++;
-            } else {
-                result.failed++;
-                result.errors.push(`${inst.tickerSymbol}: no price data`);
-            }
+    const stockPrices = stockPricesRes.status === 'fulfilled' ? stockPricesRes.value : new Map<string, PriceResult>();
+    const mfNavs = mfNavsRes.status === 'fulfilled' ? mfNavsRes.value : new Map<string, PriceResult>();
+    const npsNavs = npsNavsRes.status === 'fulfilled' ? npsNavsRes.value : new Map<string, PriceResult>();
+    const goldPrice = goldPriceRes.status === 'fulfilled' ? goldPriceRes.value : null;
+    const silverPrice = silverPriceRes.status === 'fulfilled' ? silverPriceRes.value : null;
+    const nseSgbPrices = nseSgbPricesRes.status === 'fulfilled' ? nseSgbPricesRes.value : new Map<string, PriceResult>();
+
+    const bulkOps: any[] = [];
+    const now = new Date();
+
+    const queueUpdate = (inst: any, price: PriceResult | null | undefined, failLabel: string) => {
+        if (price && price.currentPrice > 0) {
+            bulkOps.push({
+                updateOne: {
+                    filter: { _id: inst._id },
+                    update: {
+                        $set: {
+                            previousClose: price.previousClose,
+                            currentPrice: price.currentPrice,
+                            priceLastUpdated: now,
+                        },
+                    },
+                },
+            });
+            result.updated++;
+        } else {
+            result.failed++;
+            result.errors.push(failLabel);
         }
+    };
+
+    for (const inst of stocks) {
+        queueUpdate(inst, stockPrices.get(inst.tickerSymbol), `${inst.tickerSymbol}: no price data`);
+    }
+    for (const inst of mutualFunds) {
+        queueUpdate(inst, mfNavs.get(inst.tickerSymbol), `MF ${inst.tickerSymbol}: no NAV data`);
+    }
+    for (const inst of npsSchemes) {
+        queueUpdate(inst, npsNavs.get(inst.tickerSymbol), `NPS ${inst.tickerSymbol}: no NAV data`);
+    }
+    for (const inst of goldInstruments) {
+        queueUpdate(inst, goldPrice, 'Gold: failed to fetch price');
+    }
+    for (const inst of silverInstruments) {
+        queueUpdate(inst, silverPrice, 'Silver: failed to fetch price');
+    }
+    for (const inst of sgbInstruments) {
+        const price = nseSgbPrices.get(inst.tickerSymbol) || goldPrice;
+        queueUpdate(inst, price, `SGB ${inst.name}: no price data`);
     }
 
-    if (mutualFunds.length > 0) {
-        const codes = mutualFunds.map(m => m.tickerSymbol);
-        const navs = await fetchMutualFundNAVs(codes);
-
-        for (const inst of mutualFunds) {
-            const nav = navs.get(inst.tickerSymbol);
-            if (nav) {
-                inst.previousClose = nav.previousClose;
-                inst.currentPrice = nav.currentPrice;
-                inst.priceLastUpdated = new Date();
-                await inst.save();
-                result.updated++;
-            } else {
-                result.failed++;
-                result.errors.push(`MF ${inst.tickerSymbol}: no NAV data`);
-            }
-        }
-    }
-
-    if (npsSchemes.length > 0) {
-        const codes = npsSchemes.map(n => n.tickerSymbol);
-        const navs = await fetchNPSNavs(codes);
-
-        for (const inst of npsSchemes) {
-            const nav = navs.get(inst.tickerSymbol);
-            if (nav) {
-                inst.previousClose = nav.previousClose;
-                inst.currentPrice = nav.currentPrice;
-                inst.priceLastUpdated = new Date();
-                await inst.save();
-                result.updated++;
-            } else {
-                result.failed++;
-                result.errors.push(`NPS ${inst.tickerSymbol}: no NAV data`);
-            }
-        }
-    }
-
-    if (goldInstruments.length > 0) {
-        const goldPrice = await fetchGoldPriceINR();
-
-        for (const inst of goldInstruments) {
-            if (goldPrice) {
-                inst.previousClose = goldPrice.previousClose;
-                inst.currentPrice = goldPrice.currentPrice;
-                inst.priceLastUpdated = new Date();
-                await inst.save();
-                result.updated++;
-            } else {
-                result.failed++;
-                result.errors.push(`Gold: failed to fetch price`);
-            }
-        }
-    }
-
-    if (silverInstruments.length > 0) {
-        const silverPrice = await fetchSilverPriceINR();
-
-        for (const inst of silverInstruments) {
-            if (silverPrice) {
-                inst.previousClose = silverPrice.previousClose;
-                inst.currentPrice = silverPrice.currentPrice;
-                inst.priceLastUpdated = new Date();
-                await inst.save();
-                result.updated++;
-            } else {
-                result.failed++;
-                result.errors.push(`Silver: failed to fetch price`);
-            }
-        }
-    }
-
-    if (sgbInstruments.length > 0) {
-        // Fetch all SGB prices from NSE in one API call
-        const nsePrices = await fetchAllNSESGBPrices();
-        // Gold rate as fallback for any SGB not found on NSE
-        const goldPrice = await fetchGoldPriceINR();
-
-        for (const inst of sgbInstruments) {
-            const nsePrice = nsePrices.get(inst.tickerSymbol);
-            const price = nsePrice || goldPrice;
-
-            if (price) {
-                inst.previousClose = price.previousClose;
-                inst.currentPrice = price.currentPrice;
-                inst.priceLastUpdated = new Date();
-                await inst.save();
-                result.updated++;
-            } else {
-                result.failed++;
-                result.errors.push(`SGB ${inst.name}: no price data`);
-            }
-        }
+    if (bulkOps.length > 0) {
+        await Instrument.bulkWrite(bulkOps, { ordered: false });
     }
 
     console.log(`Price refresh complete: ${result.updated} updated, ${result.failed} failed`);

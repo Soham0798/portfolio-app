@@ -33,7 +33,6 @@ interface SearchResult {
     currentPrice?: number | null;
 }
 
-const MANUAL_TYPES = ['FD', 'EPF', 'PPF', 'ULIP'];
 const MARKET_TYPES = ['STOCK', 'MUTUAL_FUND', 'SGB', 'NPS', 'GOLD', 'SILVER'];
 
 const HISTORICAL_GOLD_PRICES: Record<string, number> = {
@@ -61,7 +60,18 @@ const HISTORICAL_GOLD_PRICES: Record<string, number> = {
 };
 
 export default function AssetsPage() {
-    const { profile } = useProfile();
+    const { profile, isDemo } = useProfile();
+    const defaultSingleProfile = isDemo ? 'personal' : 'sameer';
+    const profileOptions = isDemo
+        ? [
+            { value: 'personal', label: 'Personal' },
+            { value: 'retirement', label: 'Retirement' },
+        ]
+        : [
+            { value: 'sameer', label: 'Sameer' },
+            { value: 'snehal', label: 'Snehal' },
+            { value: 'soham', label: 'Soham' },
+        ];
     const [assets, setAssets] = useState<ManualAsset[]>([]);
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
@@ -74,8 +84,9 @@ export default function AssetsPage() {
 
     const [sipForm, setSipForm] = useState({ amount: '', dateOfMonth: '5' });
     const [hasActiveSip, setHasActiveSip] = useState(false);
+    const [nextSipDate, setNextSipDate] = useState<string | null>(null);
     const [loadingSip, setLoadingSip] = useState(false);
-    const [sipSuccess, setSipSuccess] = useState('');
+    const [sipStatus, setSipStatus] = useState<{ msg: string; isError: boolean } | null>(null);
 
     useEffect(() => {
         const fetchMetals = async () => {
@@ -284,7 +295,7 @@ export default function AssetsPage() {
     };
 
     const resetForm = () => {
-        const defaultProfile = profile === 'combined' ? 'sameer' : profile;
+        const defaultProfile = profile === 'combined' ? defaultSingleProfile : profile;
         setForm({
             profile: defaultProfile,
             assetType: 'STOCK',
@@ -413,11 +424,36 @@ export default function AssetsPage() {
         }
     };
 
+    const fetchSipForInstrument = useCallback((instrumentId: string, targetProfile: string) => {
+        setSipForm({ amount: '', dateOfMonth: '5' });
+        setHasActiveSip(false);
+        setNextSipDate(null);
+        setSipStatus(null);
+        const query = targetProfile.toLowerCase() === 'combined'
+            ? `/api/sips?instrumentId=${instrumentId}`
+            : `/api/sips?profile=${encodeURIComponent(targetProfile)}&instrumentId=${instrumentId}`;
+        fetch(query)
+            .then(res => res.json())
+            .then(data => {
+                const active = Array.isArray(data) ? data.find((s: any) => s.status === 'ACTIVE') : null;
+                if (active) {
+                    setSipForm({ amount: active.amount.toString(), dateOfMonth: active.dateOfMonth.toString() });
+                    setHasActiveSip(true);
+                    setNextSipDate(active.nextExecutionDate || null);
+                    if (targetProfile.toLowerCase() === 'combined' && active.profile) {
+                        setMarketForm(prev => ({ ...prev, profile: active.profile }));
+                    }
+                }
+            })
+            .catch(err => console.error('Failed to fetch SIP:', err));
+    }, []);
+
     const handleEdit = (asset: ManualAsset) => {
+        const resolvedProfile = asset.profile?.toLowerCase() === 'combined' ? defaultSingleProfile : asset.profile;
         if (asset.isMarket) {
-            setForm({ ...form, assetType: asset.assetType });
+            setForm({ ...form, assetType: asset.assetType, profile: resolvedProfile });
             setMarketForm({
-                profile: asset.profile,
+                profile: resolvedProfile,
                 date: new Date().toISOString().split('T')[0],
                 quantity: asset.quantity?.toString() || '',
                 price: asset.price?.toString() || '',
@@ -430,7 +466,7 @@ export default function AssetsPage() {
             });
         } else {
             setForm({
-                profile: asset.profile,
+                profile: resolvedProfile,
                 assetType: asset.assetType,
                 name: asset.name,
                 currentValue: asset.currentValue.toString(),
@@ -444,26 +480,21 @@ export default function AssetsPage() {
         setShowModal(true);
 
         if (asset.isMarket) {
-            setSipForm({ amount: '', dateOfMonth: '5' });
-            setHasActiveSip(false);
-            fetch(`/api/sips?profile=${asset.profile}&instrumentId=${asset._id}`)
-                .then(res => res.json())
-                .then(data => {
-                    if (data && data.length > 0 && data[0].status === 'ACTIVE') {
-                        setSipForm({ amount: data[0].amount.toString(), dateOfMonth: data[0].dateOfMonth.toString() });
-                        setHasActiveSip(true);
-                    }
-                })
-                .catch(err => console.error('Failed to fetch SIP:', err));
+            fetchSipForInstrument(asset._id, asset.profile);
         }
     };
 
     const handleSaveSip = async () => {
         if (!sipForm.amount || !sipForm.dateOfMonth) {
-            setSipSuccess('Please fill in amount and date.');
+            setSipStatus({ msg: 'Please fill in amount and date.', isError: true });
+            return;
+        }
+        if (marketForm.profile.toLowerCase() === 'combined') {
+            setSipStatus({ msg: 'Please select a specific profile.', isError: true });
             return;
         }
         setLoadingSip(true);
+        setSipStatus(null);
         try {
             const res = await fetch('/api/sips', {
                 method: 'POST',
@@ -475,15 +506,17 @@ export default function AssetsPage() {
                     dateOfMonth: sipForm.dateOfMonth
                 })
             });
+            const data = await res.json();
             if (res.ok) {
                 setHasActiveSip(true);
-                setSipSuccess('SIP saved successfully!');
-                setTimeout(() => setSipSuccess(''), 3000);
+                setNextSipDate(data.nextExecutionDate || null);
+                setSipStatus({ msg: 'SIP saved successfully!', isError: false });
+                setTimeout(() => setSipStatus(null), 3000);
             } else {
-                setSipSuccess('Failed to save SIP.');
+                setSipStatus({ msg: data.error || 'Failed to save SIP.', isError: true });
             }
         } catch (err) {
-            setSipSuccess('Failed to save SIP.');
+            setSipStatus({ msg: 'Failed to save SIP.', isError: true });
         } finally {
             setLoadingSip(false);
         }
@@ -491,19 +524,24 @@ export default function AssetsPage() {
 
     const handleCancelSip = async () => {
         setLoadingSip(true);
+        setSipStatus(null);
         try {
-            const res = await fetch(`/api/sips?profile=${marketForm.profile}&instrumentId=${editingId}`, { 
+            const res = await fetch(`/api/sips?profile=${encodeURIComponent(marketForm.profile)}&instrumentId=${editingId}`, {
                 method: 'DELETE',
                 headers: { 'x-portfolio-action': '1' }
             });
             if (res.ok) {
                 setHasActiveSip(false);
+                setNextSipDate(null);
                 setSipForm({ amount: '', dateOfMonth: '5' });
-                setSipSuccess('SIP cancelled.');
-                setTimeout(() => setSipSuccess(''), 3000);
+                setSipStatus({ msg: 'SIP cancelled.', isError: false });
+                setTimeout(() => setSipStatus(null), 3000);
+            } else {
+                const data = await res.json().catch(() => ({}));
+                setSipStatus({ msg: data.error || 'Failed to cancel SIP.', isError: true });
             }
         } catch (err) {
-            setSipSuccess('Failed to cancel SIP.');
+            setSipStatus({ msg: 'Failed to cancel SIP.', isError: true });
         } finally {
             setLoadingSip(false);
         }
@@ -793,19 +831,18 @@ export default function AssetsPage() {
                             <span className={styles.profileLabel} style={{ fontSize: '0.9rem', fontWeight: 500 }}>Profile</span>
                             <div style={{ minWidth: '120px' }}>
                                 <Select 
-                                    value={isMarketType && !editingId ? marketForm.profile : form.profile} 
+                                    value={isMarketType ? marketForm.profile : form.profile} 
                                     onChange={(value) => {
-                                        if (isMarketType && !editingId) {
+                                        if (isMarketType) {
                                             setMarketForm({ ...marketForm, profile: value });
+                                            if (editingId) {
+                                                fetchSipForInstrument(editingId, value);
+                                            }
                                         } else {
                                             setForm({ ...form, profile: value });
                                         }
                                     }}
-                                    options={[
-                                        { value: 'sameer', label: 'Sameer' },
-                                        { value: 'snehal', label: 'Snehal' },
-                                        { value: 'soham', label: 'Soham' }
-                                    ]}
+                                    options={profileOptions}
                                 />
                             </div>
                         </div>
@@ -978,7 +1015,14 @@ export default function AssetsPage() {
 
                                 {['MUTUAL_FUND', 'STOCK', 'GOLD', 'ETF'].includes(form.assetType) && editingId && (
                                     <div style={{ marginTop: '24px', padding: '16px', background: 'var(--bg-secondary, rgba(255,255,255,0.02))', borderRadius: '12px', border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))' }}>
-                                        <h4 style={{ margin: '0 0 16px 0', fontSize: '14px', color: 'var(--text-primary)' }}>Automated SIP</h4>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                                            <h4 style={{ margin: 0, fontSize: '14px', color: 'var(--text-primary)' }}>Automated SIP</h4>
+                                            {hasActiveSip && nextSipDate && (
+                                                <span style={{ fontSize: '11px', color: '#10b981', fontWeight: 600 }}>
+                                                    Next: {new Date(nextSipDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}
+                                                </span>
+                                            )}
+                                        </div>
                                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                                             <div className={styles.fieldGroup}>
                                                 <label>Amount (₹)</label>
@@ -995,7 +1039,7 @@ export default function AssetsPage() {
                                                 <button type="button" onClick={handleCancelSip} className={`${styles.btnAction} ${styles.btnOutlineAction}`} disabled={loadingSip} style={{ flex: 1, borderColor: '#ef4444', color: '#ef4444', padding: '8px', fontSize: '13px' }}>Stop SIP</button>
                                             )}
                                         </div>
-                                        {sipSuccess && <div style={{ color: '#10b981', fontSize: '12px', marginTop: '12px', textAlign: 'center' }}>{sipSuccess}</div>}
+                                        {sipStatus && <div style={{ color: sipStatus.isError ? '#ef4444' : '#10b981', fontSize: '12px', marginTop: '12px', textAlign: 'center' }}>{sipStatus.msg}</div>}
                                     </div>
                                 )}
 
